@@ -335,3 +335,10 @@ incluye revisiones adicionales a las de la tabla. Sacar 100 en el autocalificado
 garantiza la nota final.
 
 Al terminar la evaluación, el proyecto se borra (sección 5).
+
+
+## Uso de IA
+
+Usé Claude (Anthropic) como asistente para: entender el enunciado, redactar y revisar el
+Terraform, los Dockerfiles y el workflow de GitHub Actions, y depurar errores.
+Revisé y probé cada parte; los valores secretos los genera Terraform y no pasaron por la IA.
