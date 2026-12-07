@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  calidad:
+    name: Estilo y pruebas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: app/requirements-dev.txt
+
+      - name: Instalar dependencias
+        run: pip install -r app/requirements-dev.txt
+
+      - name: Estilo (ruff)
+        run: ruff check app/
+
+      - name: Pruebas del backend
+        run: pytest app/backend/tests
+
+      - name: Pruebas del frontend
+        run: pytest app/frontend/tests
+
+  seguridad:
+    name: Secretos y vulnerabilidades
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Busca secretos en los archivos actuales. Con --no-git no mira el historial:
+      # los secretos viejos del repo inicial siguen en commits antiguos, pero ya no
+      # sirven (los valores reales los genera Terraform y viven en Secret Manager).
+      - name: Escaneo de secretos (gitleaks)
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.21.2 \
+            detect --source /repo --no-git --redact --verbose
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Vulnerabilidades en dependencias (pip-audit)
+        run: |
+          pip install pip-audit
+          pip-audit -r app/backend/requirements.txt -r app/frontend/requirements.txt
+
+  construccion:
+    name: Construir imágenes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construir backend
+        run: docker build -t shortener-backend:ci app/backend
+
+      - name: Construir frontend
+        run: docker build -t shortener-frontend:ci app/frontend
+
+  terraform:
+    name: Terraform (formato y validez)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+
+      - name: Formato
+        run: terraform -chdir=terraform fmt -check -recursive
+
+      - name: Validar (sin tocar el state remoto)
+        run: |
+          terraform -chdir=terraform init -backend=false -input=false
+          terraform -chdir=terraform validate
+        env:
+          TF_VAR_project_id: validacion-ci
