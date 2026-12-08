@@ -1,3 +1,0 @@
-Archivos de la solución, validados (terraform fmt/validate, ruff, pytest, pip-audit).
-Copia cada uno en la misma ruta dentro de tu fork. En terraform/versions.tf cambia el bucket por el tuyo.
-El cambio en app/backend/main.py y app/frontend/main.py (quitar los valores por defecto de los secretos) está explicado en TUTORIAL.md, paso 3.
